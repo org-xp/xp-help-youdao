@@ -3,12 +3,12 @@
 为网易有道词典 **8.10.8.0** 提供免安装封装、启动脚本与关闭自动更新的辅助措施。
 **非官方发行版，不提供会员权限，不保证旧版在线服务长期可用。**
 
-**正式开发仓库仅使用 `org-xp/xp-youdao` 的 `main` 分支。** 旧仓库保留作历史副本，不再向旧地址推送。
+**正式开发仓库仅使用 `org-xp/xp-help-youdao` 的 `main` 分支。** 旧仓库保留作历史副本，不再向旧地址推送。
 担心误删后无法恢复，请先阅读下面的“恢复与后续开发”并保存一份完整 Release ZIP 到项目目录之外。
 
 ## 普通用户：下载即可使用
 
-1. 打开 https://github.com/org-xp/xp-youdao/releases/latest
+1. 打开 https://github.com/org-xp/xp-help-youdao/releases/latest
 2. 在 **Assets** 下载 **`YoudaoDict-8.10.8.0-Portable-Windows.zip`**。
 3. **完整解压**到有写入权限的文件夹，例如 `D:\Apps\YoudaoDict`。不要直接在压缩包里运行。
 4. 退出已经运行的其他有道词典，双击 **`start-youdao.cmd`**。
@@ -28,7 +28,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-shortcuts.
 这是**解压即用的免安装包，不是完全不留痕的绿色软件**：
 
 - 程序仍使用 `%LOCALAPPDATA%\Yodao\DeskDict` 保存设置、缓存和用户数据。
-- 启动脚本会设置 `AUTOUPDATE=0`，将 `updaters` 替换成只读占位文件，并调整 `HKCU\Software\Youdao\Dict\Install`。
+- 启动脚本会设置 `AUTOUPDATE=0`，并给 `%LOCALAPPDATA%\Yodao\DeskDict\updaters` 目录加上“禁止创建/禁止删除”的 ACL 锁，同时调整 `HKCU\Software\Youdao\Dict\Install`。锁是持久的：即使直接双击 `YoudaoDict.exe`（不经过启动脚本）也仍然生效。
 - 如果已有相关开机自启动项或卸载记录，脚本会将其指向当前文件夹；不会主动为新用户新增开机启动项。
 - 这些设置属于同一 Windows 用户账号下的共享状态，可能影响其他有道安装。不要同时运行多份副本。
 - 不需要管理员权限。不要放到 `Program Files` 等需要管理员写权限的位置。
@@ -47,8 +47,8 @@ Get-FileHash .\YoudaoDict-8.10.8.0-Portable-Windows.zip -Algorithm SHA256
 
 ```powershell
 git lfs install
-git clone https://github.com/org-xp/xp-youdao.git
-cd xp-youdao
+git clone https://github.com/org-xp/xp-help-youdao.git
+cd xp-help-youdao
 git lfs pull
 .\start-youdao.cmd
 ```
@@ -65,8 +65,8 @@ git lfs pull
 
 ```powershell
 git lfs install
-git clone https://github.com/org-xp/xp-youdao.git
-cd xp-youdao
+git clone https://github.com/org-xp/xp-help-youdao.git
+cd xp-help-youdao
 git lfs pull
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-recovery.ps1
 .\start-youdao.cmd
@@ -87,14 +87,14 @@ GitHub Actions 中的 **Restore and launch on clean Windows** 会在每次 `main
 
 ### 新版本改坏了，仍能退回稳定版本
 
-- **开发统一推送 `org-xp/xp-youdao` 的 `main`，日常改动优先新建 `codex/说明` 分支。** 不要在旧仓库继续开发，也不要强制推送覆盖主分支历史。
+- **开发统一推送 `org-xp/xp-help-youdao` 的 `main`，日常改动优先新建 `codex/说明` 分支。** 不要在旧仓库继续开发，也不要强制推送覆盖主分支历史。
 - 正式仓库的 `main` 已启用禁止删除、禁止 force push 的保护（包含管理员）；正常提交推送仍然允许，不强制要求另一个人审批，避免个人维护时被锁住。
 - 已发布的稳定标签和 Release ZIP 保留，不挪动旧标签、不覆盖旧附件。新的维护变更使用新的标签、Release 和校验值。
 - 恢复老版本时另开目录，不在有未提交工作的目录里 `reset --hard`。例如恢复第 2 版：
 
 ```powershell
-git clone --branch v8.10.8.0-portable.2 https://github.com/org-xp/xp-youdao.git xp-youdao-stable
-cd xp-youdao-stable
+git clone --branch v8.10.8.0-portable.2 https://github.com/org-xp/xp-help-youdao.git xp-help-youdao-stable
+cd xp-help-youdao-stable
 git lfs pull
 # 第 2 版尚未包含 test-recovery.ps1；其对应 Release ZIP 有逐文件校验清单。
 .\start-youdao.cmd
@@ -114,8 +114,9 @@ git lfs pull
 ## 防更新方式与验证边界
 
 1. 将配置文件中的 `AUTOUPDATE` 设为 `0`。
-2. 如存在 `updaters` 目录，先改名保留，再创建同名只读普通文件，阻止升级器在该路径创建目录。
-3. 将当前用户注册表里的安装路径指向本文件夹。
+2. 在 `%LOCALAPPDATA%\Yodao\DeskDict\updaters` 目录上设置针对当前用户的 DENY ACL（`WD,AD,D`）：程序无法在其中创建升级器目录，也无法删除该目录来绕过锁。这是最关键的一层。
+3. 启动时清掉已下载的 `*.new` 和 `11.x` 版本目录，避免重启时被换上。启动脚本还会拉起一个隐藏的看门狗，运行期间持续把 `AUTOUPDATE` 改回 `0`、结束 `YoudaoDictUpt.exe` 并清理残留升级文件。
+4. 将当前用户注册表里的安装路径指向本文件夹。
 
 历史测试中曾发现用户配置重新变为 `AUTOUPDATE=1` 并再次下载新版；**无法仅凭现有记录确认究竟是哪个操作重置了设置**，因此不把“每 30 分钟必然重置”作为已证实的程序行为。
 此前在一份从 GitHub 全新克隆的副本上，做过清空用户配置后的启动测试和 **32.5 分钟运行观察**，没有发现新升级文件，版本仍为 8.10.8.0。这不等于永久保证。
@@ -126,7 +127,7 @@ git lfs pull
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\protect-youdao.ps1
 ```
 
-恢复更新前先退出词典，再删除占位文件并把配置改回 `AUTOUPDATE=1`；再次使用本项目启动脚本会重新关闭更新。
+恢复更新前先退出词典，再用 `icacls` 移除 `updaters` 目录上的 DENY 规则并把配置改回 `AUTOUPDATE=1`；再次使用本项目启动脚本会重新关闭更新。
 注意：不要运行版本目录里的 `YoudaoDictInstaller.exe`，它是程序附带的安装辅助工具，不是本项目的推荐启动入口。
 
 ## 维护与构建 Release
@@ -151,7 +152,10 @@ YoudaoDict.exe               主程序（8.10.8.0）
 Stable/                     取词组件等
 start-youdao.cmd             推荐启动入口
 scripts/start-youdao.ps1     启动前检查与版本防护
-scripts/protect-youdao.ps1   当前用户级防更新设置
+scripts/protect-youdao.ps1   当前用户级防更新设置（配置 + updaters ACL 锁）
+scripts/watch-youdao.ps1     运行期看门狗（持续维持防更新状态）
+scripts/youdao-common.ps1    以上脚本共用的防更新逻辑
+scripts/test-protection.ps1  不启动程序，校验防更新是否生效
 scripts/install-shortcuts.ps1  可选快捷方式
 scripts/build-release.ps1   构建 ZIP（仅仓库维护使用）
 scripts/test-release.ps1    校验 ZIP（仅仓库维护使用）

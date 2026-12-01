@@ -20,7 +20,8 @@ try {
         $entries[$name] = $entry
     }
     foreach ($required in @('YoudaoDict.exe','start-youdao.cmd','8.10.8.0/libcef.dll',
-            'scripts/start-youdao.ps1','scripts/protect-youdao.ps1','scripts/install-shortcuts.ps1',
+            'scripts/start-youdao.ps1','scripts/protect-youdao.ps1','scripts/watch-youdao.ps1',
+            'scripts/youdao-common.ps1','scripts/install-shortcuts.ps1',
             'THIRD-PARTY-NOTICE.md','SHA256SUMS.txt','BUILD.txt')) {
         if (-not $entries.ContainsKey($required)) { throw "Missing: $required" }
     }

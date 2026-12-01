@@ -29,9 +29,11 @@ $files = @($tracked | Where-Object {
     $_ -match '^(8\.10\.8\.0|Stable)/' -or
     $_ -in @('YoudaoDict.exe','YodaoDict.exe','InstallHelper.exe','uninst.exe',
              'start-youdao.cmd','README.md','THIRD-PARTY-NOTICE.md','runtime-files.sha256',
-             'scripts/start-youdao.ps1','scripts/protect-youdao.ps1','scripts/install-shortcuts.ps1','scripts/test-recovery.ps1')
+             'scripts/youdao-common.ps1','scripts/start-youdao.ps1','scripts/protect-youdao.ps1',
+             'scripts/watch-youdao.ps1','scripts/install-shortcuts.ps1','scripts/test-recovery.ps1',
+             'scripts/test-protection.ps1')
 } | Sort-Object)
-foreach ($required in @('start-youdao.cmd','scripts/protect-youdao.ps1','README.md','THIRD-PARTY-NOTICE.md','8.10.8.0/libcef.dll','runtime-files.sha256','scripts/test-recovery.ps1')) {
+foreach ($required in @('start-youdao.cmd','scripts/protect-youdao.ps1','scripts/youdao-common.ps1','scripts/watch-youdao.ps1','README.md','THIRD-PARTY-NOTICE.md','8.10.8.0/libcef.dll','runtime-files.sha256','scripts/test-recovery.ps1')) {
     if ($required -notin $files) { throw "Missing tracked release file: $required" }
 }
 foreach ($file in $files) {

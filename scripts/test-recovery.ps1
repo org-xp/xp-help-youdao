@@ -5,6 +5,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'youdao-common.ps1')
 if (-not $RepoRoot) { $RepoRoot = Split-Path -Parent $PSScriptRoot }
 $root = (Resolve-Path -LiteralPath $RepoRoot).Path
 $manifest = Join-Path $root 'runtime-files.sha256'
@@ -29,7 +30,7 @@ foreach ($line in Get-Content -LiteralPath $manifest) {
 if ($checked.Count -ne 612) { throw "Expected 612 runtime files for version 8.10.8.0; found $($checked.Count)." }
 $exe = Join-Path $root 'YoudaoDict.exe'
 if ((Get-Item -LiteralPath $exe).VersionInfo.FileVersion -ne '8.10.8.0') { throw 'Application version is not 8.10.8.0.' }
-foreach ($required in @('start-youdao.cmd','scripts/start-youdao.ps1','scripts/protect-youdao.ps1','scripts/install-shortcuts.ps1')) {
+foreach ($required in @('start-youdao.cmd','scripts/start-youdao.ps1','scripts/protect-youdao.ps1','scripts/watch-youdao.ps1','scripts/youdao-common.ps1','scripts/install-shortcuts.ps1')) {
     if (-not (Test-Path -LiteralPath (Join-Path $root $required) -PathType Leaf)) { throw "Missing launcher file: $required" }
 }
 foreach ($script in Get-ChildItem -LiteralPath (Join-Path $root 'scripts') -Filter '*.ps1' -File) {
@@ -89,8 +90,9 @@ try {
     if ((Get-Content -LiteralPath (Join-Path $desk 'config.ini') -Raw) -notmatch '(?m)^AUTOUPDATE=0\s*$') {
         throw 'Auto-update protection was not retained after launch.'
     }
-    $updater = Get-Item -LiteralPath (Join-Path $desk 'updaters') -Force
-    if ($updater.PSIsContainer -or -not $updater.IsReadOnly) { throw 'Updater blocker missing or not read-only.' }
+    if (-not (Test-YoudaoUpdaterLock -Path (Join-Path $desk 'updaters'))) {
+        throw 'Updater directory is not locked against create/delete.'
+    }
     if ((Get-ItemProperty 'HKCU:\Software\Youdao\Dict').Install -ne $root) { throw 'Install path did not follow restored folder.' }
     if (Get-ChildItem -LiteralPath $root -Filter '*.new' -File) { throw 'Upgrade package appeared during launch.' }
     Write-Host 'PASS: clean-profile launch from restored folder; own CEF loaded; survived 30 seconds; update protection present.'
